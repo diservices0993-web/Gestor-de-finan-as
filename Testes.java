@@ -55,7 +55,34 @@ public class Testes {
         Files.delete(tmp);
         igual(0, new Repositorio(tmp).carregar().size(), "ficheiro inexistente dá lista vazia");
 
+        // ---- leitura de datas e valores (Main) ----
+        igual(LocalDate.of(2026, 12, 15), Main.analisarData("15/12/2026"), "data dd/mm/aaaa");
+        igual(LocalDate.of(2026, 12, 15), Main.analisarData("2026-12-15"), "data aaaa-mm-dd");
+        igual(LocalDate.of(2028, 2, 29), Main.analisarData("29/02/2028"), "29 de fevereiro em ano bissexto");
+        erroData("31/02/2026", "31/02 é recusado");
+        erroData("29/02/2027", "29/02 em ano não bissexto é recusado");
+        erroData("2026-02-31", "2026-02-31 é recusado");
+        erroData("32/12/2026", "dia 32 é recusado");
+        igual(new BigDecimal("12.50"), Main.analisarValor("12,50"), "valor com vírgula");
+        igual(new BigDecimal("12.50"), Main.analisarValor("12.5"), "valor com ponto");
+        igual(new BigDecimal("1500.50"), Main.analisarValor("1.500,50"), "milhares com ponto e cêntimos com vírgula");
+        igual(new BigDecimal("5.00"), Main.analisarValor(" 5 € "), "valor com euro e espaços");
+        nulo(Main.analisarValor("0"), "valor zero é recusado");
+        nulo(Main.analisarValor("-5"), "valor negativo é recusado");
+        nulo(Main.analisarValor("abc"), "texto não é valor");
+
         System.out.println("\n" + ok + " verificações passaram.");
+    }
+
+    private static void nulo(Object obtido, String nome) {
+        if (obtido != null) throw new AssertionError("FALHOU: " + nome + " (obtido " + obtido + ")");
+        ok++;
+        System.out.println("OK   " + nome);
+    }
+
+    private static void erroData(String texto, String nome) {
+        try { Main.analisarData(texto); } catch (java.time.format.DateTimeParseException e) { ok++; System.out.println("OK   " + nome); return; }
+        throw new AssertionError("FALHOU: " + nome);
     }
 
     private static Transacao t(String data, Tipo tipo, String cat, String valor) {

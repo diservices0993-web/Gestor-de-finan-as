@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
 import java.time.format.TextStyle;
 import java.util.List;
 import java.util.Locale;
@@ -20,7 +21,7 @@ import java.util.Scanner;
 public class Main {
     private static final Locale PT = Locale.forLanguageTag("pt-PT");
     private static final NumberFormat EUR = NumberFormat.getCurrencyInstance(PT);
-    private static final DateTimeFormatter DATA_PT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter DATA_PT = DateTimeFormatter.ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
     private static final List<String> CAT_DESPESA =
             List.of("Alimentação", "Habitação", "Transportes", "Saúde", "Educação", "Lazer", "Outros");
     private static final List<String> CAT_RECEITA = List.of("Salário", "Subsídios", "Extra", "Outros");
@@ -140,11 +141,8 @@ public class Main {
 
     private static BigDecimal lerValor() {
         while (true) {
-            String r = ler("Valor (€): ").replace("€", "").replace(" ", "").replace(',', '.');
-            try {
-                BigDecimal v = new BigDecimal(r);
-                if (v.signum() > 0) return v.setScale(2, RoundingMode.HALF_UP);
-            } catch (NumberFormatException ignorado) { /* pede de novo */ }
+            BigDecimal v = analisarValor(ler("Valor (€): "));
+            if (v != null) return v;
             System.out.println("Valor inválido. Escreve um número maior que zero, por exemplo 12,50.");
         }
     }
@@ -154,7 +152,7 @@ public class Main {
             String r = ler("Data (dd/mm/aaaa ou aaaa-mm-dd, Enter = hoje): ").trim();
             if (r.isEmpty()) return LocalDate.now();
             try {
-                return r.contains("/") ? LocalDate.parse(r, DATA_PT) : LocalDate.parse(r);
+                return analisarData(r);
             } catch (DateTimeParseException e) {
                 System.out.println("Data inválida.");
             }
@@ -170,6 +168,25 @@ public class Main {
             } catch (DateTimeParseException e) {
                 System.out.println("Mês inválido.");
             }
+        }
+    }
+
+    // ---------- Conversão de texto (visível aos testes) ----------
+    /** Aceita dd/mm/aaaa ou aaaa-mm-dd. Datas que não existem (como 31/02) são recusadas. */
+    static LocalDate analisarData(String texto) {
+        String r = texto.trim();
+        return r.contains("/") ? LocalDate.parse(r, DATA_PT) : LocalDate.parse(r);
+    }
+
+    /** Aceita 12,50  12.50  1.500,50  5 €. Devolve null se não for um valor maior que zero. */
+    static BigDecimal analisarValor(String texto) {
+        String r = texto.replace("€", "").replace(" ", "");
+        if (r.contains(",")) r = r.replace(".", "").replace(',', '.'); // 1.500,50 -> 1500.50
+        try {
+            BigDecimal v = new BigDecimal(r);
+            return v.signum() > 0 ? v.setScale(2, RoundingMode.HALF_UP) : null;
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 
