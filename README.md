@@ -7,7 +7,8 @@ Aplicação de consola em Java para registar receitas e despesas por categoria e
 - Categorias sugeridas (ou escreves uma nova)
 - **Saldo do mês**: total de receitas, total de despesas e saldo, com o peso de cada categoria em percentagem
 - Listar os movimentos de um mês e **remover** um movimento
-- Validação dos dados (valores, datas e meses inválidos são recusados)
+- Validação dos dados: valores, datas e meses inválidos são recusados (por exemplo, 31/02 não existe)
+- Valores aceites como `12,50`, `12.5` ou `1.500,50`
 - Valores formatados em euros, no formato português
 
 ## Exemplo de utilização
@@ -35,7 +36,7 @@ Despesas por categoria:
 
 ## Estrutura
 ```
-src/financas/
+(raiz do repositório)
   Tipo.java         receita ou despesa
   Transacao.java    um movimento (com validação)
   Gestor.java       totais, saldo e categorias por mês
@@ -48,7 +49,7 @@ src/financas/
 Precisas do JDK 17+ instalado.
 
 ```bash
-javac -encoding UTF-8 -d out src/financas/*.java
+javac -encoding UTF-8 -d out *.java
 java -cp out financas.Main
 ```
 Os dados são guardados em `transacoes.csv`, na pasta onde corres o programa. Para usar outro ficheiro: `java -cp out financas.Main meus-dados.csv`.
